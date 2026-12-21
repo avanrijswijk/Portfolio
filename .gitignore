@@ -5,6 +5,7 @@ dist/
 build/
 out/
 .cache/
+.claude/
 
 # ==========================================
 # Astro Cache & Generated Types

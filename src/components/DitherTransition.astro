@@ -1,0 +1,125 @@
+---
+// src/components/DitherTransition.astro
+// Transition 1-bit entre les pages : balayage vertical tramé (matrice de Bayer 8x8)
+// avec un front turquoise. Persisté entre les pages via transition:persist.
+---
+
+<canvas
+  id="dither-transition"
+  class="fixed inset-0 w-screen h-screen pointer-events-none z-[200] hidden"
+  style="image-rendering: pixelated;"
+  aria-hidden="true"
+  transition:persist
+></canvas>
+
+<script>
+  const PIXEL_SIZE = 6; // taille d'un « pixel » 1-bit à l'écran
+  const DURATION = 380; // ms par phase (entrée / sortie)
+  const BAND = 0.08; // épaisseur du front turquoise
+  const INK = 0xff0a0a0a; // #0a0a0a (ABGR little-endian)
+  const ACCENT = 0xffb6d80b; // #0BD8B6
+  const CLEAR = 0x00000000;
+
+  // Matrice de Bayer 8x8 (seuils 0..63)
+  const BAYER8 = [
+    [0, 32, 8, 40, 2, 34, 10, 42],
+    [48, 16, 56, 24, 50, 18, 58, 26],
+    [12, 44, 4, 36, 14, 46, 6, 38],
+    [60, 28, 52, 20, 62, 30, 54, 22],
+    [3, 35, 11, 43, 1, 33, 9, 41],
+    [51, 19, 59, 27, 49, 17, 57, 25],
+    [15, 47, 7, 39, 13, 45, 5, 37],
+    [63, 31, 55, 23, 61, 29, 53, 21],
+  ];
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let runId = 0;
+  let width = 0;
+  let height = 0;
+  let thresholds = new Float32Array(0);
+
+  function getCanvas() {
+    return document.getElementById('dither-transition') as HTMLCanvasElement | null;
+  }
+
+  // Seuil de chaque pixel : bruit ordonné de Bayer + position verticale = balayage tramé
+  function prepare(canvas: HTMLCanvasElement) {
+    width = Math.ceil(window.innerWidth / PIXEL_SIZE);
+    height = Math.ceil(window.innerHeight / PIXEL_SIZE);
+    canvas.width = width;
+    canvas.height = height;
+    thresholds = new Float32Array(width * height);
+    for (let y = 0; y < height; y++) {
+      const row = BAYER8[y & 7];
+      const yNorm = y / height;
+      for (let x = 0; x < width; x++) {
+        thresholds[y * width + x] = ((row[x & 7] + 0.5) / 64) * 0.4 + yNorm * 0.6;
+      }
+    }
+  }
+
+  const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+  // phase 'in' : la page actuelle se recouvre ; phase 'out' : la nouvelle page se découvre
+  function play(phase: 'in' | 'out'): Promise<void> {
+    const canvas = getCanvas();
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return Promise.resolve();
+
+    const id = ++runId;
+    if (phase === 'in') prepare(canvas);
+    canvas.classList.remove('hidden');
+
+    const image = ctx.createImageData(width, height);
+    const pixels = new Uint32Array(image.data.buffer);
+    const before = phase === 'in' ? INK : CLEAR; // pixels déjà passés par le front
+    const after = phase === 'in' ? CLEAR : INK; // pixels pas encore atteints
+
+    return new Promise((resolve) => {
+      const start = performance.now();
+      function frame(now: number) {
+        if (id !== runId) return resolve(); // une autre transition a pris la main
+        const progress = Math.min(1, (now - start) / DURATION);
+        const t = easeInOut(progress) * (1 + BAND);
+        for (let i = 0; i < pixels.length; i++) {
+          const v = thresholds[i];
+          pixels[i] = v < t - BAND ? before : v < t ? ACCENT : after;
+        }
+        ctx!.putImageData(image, 0, 0);
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          if (phase === 'out') canvas!.classList.add('hidden');
+          resolve();
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function hide() {
+    runId++;
+    getCanvas()?.classList.add('hidden');
+  }
+
+  // Recouvre l'écran pendant le chargement de la page suivante
+  document.addEventListener('astro:before-preparation', (event) => {
+    if (reducedMotion.matches) return;
+    const originalLoader = event.loader;
+    event.loader = async () => {
+      try {
+        await Promise.all([play('in'), originalLoader()]);
+      } catch (error) {
+        hide();
+        throw error;
+      }
+    };
+  });
+
+  // Découvre la nouvelle page une fois le DOM remplacé
+  document.addEventListener('astro:after-swap', () => {
+    if (reducedMotion.matches) return;
+    play('out');
+  });
+</script>

@@ -501,6 +501,6 @@ const defaultProject = allProjects[0];
     });
   }
 
-  document.addEventListener('DOMContentLoaded', initProjectCatalog);
-  initProjectCatalog();
+  // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
+  document.addEventListener('astro:page-load', initProjectCatalog);
 </script>

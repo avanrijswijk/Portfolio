@@ -117,7 +117,7 @@ const {
     }
   }
 
-  document.addEventListener('DOMContentLoaded', initSecondaryHud);
-  initSecondaryHud();
+  // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
+  document.addEventListener('astro:page-load', initSecondaryHud);
 </script>
 

@@ -392,6 +392,9 @@ const featuredProjects = getFeaturedProjects();
 
     if (!container || slides.length === 0) return;
 
+    // Nettoyage des écouteurs globaux quand on quitte la page
+    const controller = new AbortController();
+
     let currentSlideIndex = 1;
     const totalSlides = slides.length;
 
@@ -496,6 +499,15 @@ const featuredProjects = getFeaturedProjects();
 
     slides.forEach((slide) => observer.observe(slide));
 
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        controller.abort();
+        observer.disconnect();
+      },
+      { once: true }
+    );
+
     // ------------------------------------------------------
     // Navigation helper (alignement start propre)
     // ------------------------------------------------------
@@ -565,9 +577,9 @@ const featuredProjects = getFeaturedProjects();
         e.preventDefault();
         scrollToSlide(totalSlides);
       }
-    });
+    }, { signal: controller.signal });
   }
 
-  document.addEventListener('DOMContentLoaded', initSlideshow);
-  initSlideshow();
+  // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
+  document.addEventListener('astro:page-load', initSlideshow);
 </script>

@@ -494,13 +494,19 @@ const { project, prevProject, nextProject } = Astro.props;
       }
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && lightboxDialog?.open) {
-        closeLightbox();
-      }
-    });
+    const controller = new AbortController();
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && lightboxDialog?.open) {
+          closeLightbox();
+        }
+      },
+      { signal: controller.signal }
+    );
+    document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
   }
 
-  document.addEventListener('DOMContentLoaded', initProjectDetail);
-  initProjectDetail();
+  // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
+  document.addEventListener('astro:page-load', initProjectDetail);
 </script>

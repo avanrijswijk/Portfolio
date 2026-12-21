@@ -85,6 +85,9 @@
     }
 
     function render() {
+      // Arrête la boucle quand la page a été remplacée par une navigation
+      if (!canvas!.isConnected) return;
+
       time += 0.015;
       rotX += (targetRotX - rotX) * 0.08;
       rotY += (targetRotY - rotY) * 0.08;
@@ -183,7 +186,7 @@
     requestAnimationFrame(render);
   }
 
-  document.addEventListener('DOMContentLoaded', initDitherCanvas);
-  initDitherCanvas();
+  // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
+  document.addEventListener('astro:page-load', initDitherCanvas);
 </script>
 
