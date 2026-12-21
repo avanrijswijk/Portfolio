@@ -18,15 +18,6 @@
     --color-accent: #0BD8B6;
   }
 
-  html.dark {
-    --color-bg: #0a0a0a;
-    --color-bg-subtle: #141414;
-    --color-ink: #ededed;
-    --color-border: #262626;
-    --color-muted: #888888;
-    --color-accent: #0BD8B6;
-  }
-
   html {
     scroll-behavior: smooth;
     background-color: #0a0a0a;
@@ -78,14 +69,6 @@
 }
 
 @layer utilities {
-  .font-serif {
-    font-family: 'Instrument Serif', Georgia, serif;
-  }
-
-  .font-mono {
-    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
-  }
-
   /* Snap scrolling utilities */
   .snap-y-mandatory {
     scroll-snap-type: y mandatory;

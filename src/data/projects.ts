@@ -1,16 +1,8 @@
-import type { Competence, Project, ProjectCategory } from '../types/portfolio';
+import type { Competence, Project } from '../types/portfolio';
 
 const BASE_PATH = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL.slice(0, -1)
   : import.meta.env.BASE_URL;
-
-export const PROJECT_CATEGORIES: ProjectCategory[] = [
-  'Tous',
-  'Système/Bas-niveau',
-  'Web',
-  'IA/Data',
-  'Gestion & Conduite',
-];
 
 export const COMPETENCES: Competence[] = [
   {
@@ -366,12 +358,4 @@ export const PROJECTS: Project[] = [
 // Utilitaires d'accès aux données
 export function getFeaturedProjects(): Project[] {
   return PROJECTS.filter((p) => p.featured);
-}
-
-export function getProjectBySlug(slug: string): Project | undefined {
-  return PROJECTS.find((p) => p.slug === slug);
-}
-
-export function getProjectsByCompetence(competenceId: string): Project[] {
-  return PROJECTS.filter((p) => p.competenceId === competenceId);
 }

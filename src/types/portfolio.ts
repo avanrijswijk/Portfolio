@@ -1,7 +1,5 @@
 export type CompetenceId = 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'c6';
 
-export type ProjectCategory = 'Tous' | 'Système/Bas-niveau' | 'Web' | 'IA/Data' | 'Gestion & Conduite';
-
 export interface Competence {
   id: CompetenceId;
   number: number;
@@ -34,20 +32,8 @@ export interface Project {
   featured: boolean; // Flagship project on homepage
 }
 
-export interface SkillGroup {
-  id: string;
-  index: string; // "01", "02", etc.
-  title: string;
-  items: string[];
-}
-
 export interface ProfileData {
   fullName: string;
-  role: string;
-  statusText: string;
-  isAvailable: boolean;
-  heroHeadline: string;
-  heroBio: string;
   academicPath: string[];
   hobbies: string;
   lookingFor: string;
@@ -55,10 +41,7 @@ export interface ProfileData {
     email: string;
     studentEmail: string;
     github: string;
-    githubHandle: string;
     linkedin: string;
-    linkedinHandle: string;
     cvUrl: string;
   };
-  skillGroups: SkillGroup[];
 }
