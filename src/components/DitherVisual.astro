@@ -1,180 +1,366 @@
 ---
-// src/components/DitherVisual.astro
+// Forme tramée de l'accueil. Le composant entoure l'accueil et les projets phares :
+// - la forme est dessinée à l'emplacement de l'élément marqué data-shape ;
+// - la souris repousse ses points ;
+// - quand les projets arrivent à l'écran (à partir de 768 px de large), ses points
+//   s'envolent pour composer leurs couvertures (voir DitherCover.astro). L'animation
+//   va toujours jusqu'au bout : s'arrêter de défiler ne la fige pas à mi-chemin.
+// Mouvement réduit : la forme est immobile et les couvertures s'affichent normalement.
 ---
 
-<div class="relative w-full h-[300px] sm:h-[420px] lg:h-[560px] flex items-center justify-center select-none pointer-events-auto">
+<div class="dither-stage relative isolate">
   <canvas
-    id="dither-canvas"
-    class="w-full h-full max-w-[640px] max-h-[640px] object-contain"
-    width="480"
-    height="480"
-    aria-hidden="true"
-  ></canvas>
+    class="pointer-events-none absolute left-0 top-0 -z-10"
+    style="image-rendering: pixelated;"
+    aria-hidden="true"></canvas>
+  <slot />
 </div>
 
 <script>
-  function initDitherCanvas() {
-    const canvas = document.getElementById('dither-canvas') as HTMLCanvasElement | null;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  import type { DitheredDetail } from '../scripts/dither';
+  import { bayer8, INK } from '../scripts/dither';
 
-    const width = 240;
-    const height = 240;
-    // Offscreen buffer for retro low-res pixel rendering
-    const offscreen = document.createElement('canvas');
-    offscreen.width = width;
-    offscreen.height = height;
-    const offCtx = offscreen.getContext('2d');
-    if (!offCtx) return;
+  const DOT = 2; // même taille de point que les couvertures, en pixels CSS
+  const BLOCK = 2; // la forme est dessinée en blocs de 2 x 2 points
+  const MIN_POINTS = 14000;
+  const ACCENT = 0xffb6d80b; // #0bd8b6 (ABGR)
+  const MOUSE_RADIUS = 110;
+  const MOUSE_PUSH = 46;
+  const MORPH_MS = 1100; // durée du passage de la forme aux couvertures
+  const SCATTER = 45; // dispersion des points à mi-parcours, en pixels
+  const IN_FLIGHT = 5; // un point sur 5 est visible pendant le trajet
+  const STAGGER = 0.7; // décalage entre le départ des premiers et des derniers points
 
-    let mouseX = 0;
-    let mouseY = 0;
-    let targetRotX = 0;
-    let targetRotY = 0;
-    let rotX = 0;
-    let rotY = 0;
-    let time = 0;
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
-    canvas.addEventListener('mousemove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      targetRotY = x * 2.5;
-      targetRotX = -y * 2.5;
-    });
-
-    // 4x4 Bayer Dithering Matrix
-    const bayer4x4 = [
-      [ 0,  8,  2, 10],
-      [12,  4, 14,  6],
-      [ 3, 11,  1,  9],
-      [15,  7, 13,  5]
-    ];
-
-    // 3D Geometric Form: Torus knot / Gyroscope rings
-    const nodes: { x: number; y: number; z: number }[] = [];
-    const numPoints = 180;
-    for (let i = 0; i < numPoints; i++) {
-      const u = (i / numPoints) * Math.PI * 4;
-      // Torus knot formula p=2, q=3
+  // Points et normales d'un nœud de trèfle, répartis régulièrement sur le tube
+  function buildKnot(count: number) {
+    const TUBE = 14;
+    const curve = (u: number) => {
       const r = 50 + 20 * Math.cos(1.5 * u);
-      const x = r * Math.cos(u);
-      const y = r * Math.sin(u);
-      const z = 32 * Math.sin(1.5 * u);
-      nodes.push({ x, y, z });
+      return [r * Math.cos(u), r * Math.sin(u), 32 * Math.sin(1.5 * u)];
+    };
+    const points = new Float32Array(count * 3);
+    const normals = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const u = ((i * 0.7548776662) % 1) * Math.PI * 4;
+      const v = ((i * 0.5698402909) % 1) * Math.PI * 2;
+      const c = curve(u);
+      const next = curve(u + 0.01);
+      const t = [next[0] - c[0], next[1] - c[1], next[2] - c[2]];
+      const tl = Math.hypot(t[0], t[1], t[2]);
+      const al = Math.hypot(t[0], t[1]);
+      // a et b : deux axes perpendiculaires à la courbe
+      const a = [t[1] / al, -t[0] / al, 0];
+      const b = [(-t[2] * a[1]) / tl, (t[2] * a[0]) / tl, (t[0] * a[1] - t[1] * a[0]) / tl];
+      for (let k = 0; k < 3; k++) {
+        const n = Math.cos(v) * a[k] + Math.sin(v) * b[k];
+        normals[i * 3 + k] = n;
+        points[i * 3 + k] = c[k] + TUBE * n;
+      }
+    }
+    return { points, normals };
+  }
+
+  function setupStage(stage: HTMLElement) {
+    const canvas = stage.querySelector('canvas')!;
+    const slot = stage.querySelector<HTMLElement>('[data-shape]');
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !slot) return;
+
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wide = window.matchMedia('(min-width: 768px)');
+    const covers = Array.from(stage.querySelectorAll<HTMLElement>('.dither-cover'));
+    const dithered = new Map<HTMLElement, DitheredDetail>();
+    const listeners = new AbortController();
+    const { signal } = listeners;
+
+    // Dimensions, en points de trame
+    let dot = DOT;
+    let width = 0;
+    let height = 0;
+    let shape = { x: 0, y: 0, radius: 1 };
+    let frame = ctx.createImageData(1, 1);
+    let pixels = new Uint32Array(frame.data.buffer);
+    let drawnTop = 0;
+    let drawnBottom = 0;
+    // Une case par bloc : profondeur, lumière et couleur du point le plus proche
+    let blockWidth = 0;
+    let depth = new Float32Array(0);
+    let light = new Float32Array(0);
+    let tint = new Uint8Array(0);
+
+    let count = 0;
+    let knot = buildKnot(0);
+    let targets = new Float32Array(0); // position finale de chaque point
+    let random = new Float32Array(0); // 3 tirages par point : départ, dispersion x et y
+    let morph = false;
+    let threshold = 0; // défilement à partir duquel la forme devient les couvertures
+    let goal = 0;
+
+    let progress = -1; // 0 : forme, 1 : couvertures ; -1 : pas encore calculé
+    let coversShown = true;
+    let dirty = true;
+    const mouse = { x: 0, y: 0, force: 0, over: false, turnX: 0, turnY: 0, goalX: 0, goalY: 0 };
+
+    function showCovers(shown: boolean) {
+      if (shown === coversShown) return;
+      coversShown = shown;
+      covers.forEach((cover) => (cover.style.opacity = shown ? '' : '0'));
     }
 
-    // Outer orbital rings
-    const ringPoints: { x: number; y: number; z: number }[] = [];
-    for (let i = 0; i < 90; i++) {
-      const a = (i / 90) * Math.PI * 2;
-      ringPoints.push({ x: 95 * Math.cos(a), y: 95 * Math.sin(a), z: 0 });
-    }
+    function measure() {
+      const origin = stage.getBoundingClientRect();
+      const box = slot!.getBoundingClientRect();
+      if (!origin.width) return;
+      dot = Math.max(1, Math.round(DOT * devicePixelRatio)) / devicePixelRatio;
+      morph = !still && wide.matches && covers.length > 0 && covers.every((c) => dithered.has(c));
 
-    function render() {
-      // Arrête la boucle quand la page a été remplacée par une navigation
-      if (!canvas!.isConnected) return;
+      const cssHeight = morph ? origin.height : box.bottom - origin.top + 40;
+      width = Math.floor(origin.width / dot);
+      height = Math.floor(cssHeight / dot);
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.width = `${width * dot}px`;
+      canvas.style.height = `${height * dot}px`;
+      frame = ctx!.createImageData(width, height);
+      pixels = new Uint32Array(frame.data.buffer);
+      drawnTop = drawnBottom = 0;
+      blockWidth = Math.ceil(width / BLOCK) + 1;
+      const blocks = blockWidth * (Math.ceil(height / BLOCK) + 1);
+      depth = new Float32Array(blocks);
+      light = new Float32Array(blocks);
+      tint = new Uint8Array(blocks);
+      shape = {
+        x: (box.left - origin.left + box.width / 2) / dot,
+        y: (box.top - origin.top + box.height / 2) / dot,
+        radius: Math.min(box.width, box.height) / 2 / dot,
+      };
 
-      time += 0.015;
-      rotX += (targetRotX - rotX) * 0.08;
-      rotY += (targetRotY - rotY) * 0.08;
-
-      // Dark terminal colors (fond noir #0a0a0a, encre blanche #ededed, accent turquoise #0BD8B6)
-      const bgR = 10;
-      const bgG = 10;
-      const bgB = 10;
-
-      const inkR = 237;
-      const inkG = 237;
-      const inkB = 237;
-
-      const accentR = 11;
-      const accentG = 216;
-      const accentB = 182;
-
-      const cx = width / 2;
-      const cy = height / 2;
-      const curRotX = rotX + Math.sin(time * 0.6) * 0.3;
-      const curRotY = rotY + time * 0.8;
-
-      const cosX = Math.cos(curRotX);
-      const sinX = Math.sin(curRotX);
-      const cosY = Math.cos(curRotY);
-      const sinY = Math.sin(curRotY);
-
-      // Render Torus knot points
-      const imgData = offCtx.createImageData(width, height);
-      const data = imgData.data;
-
-      // Fill background
-      for (let i = 0; i < data.length; i += 4) {
-        data[i] = bgR;
-        data[i + 1] = bgG;
-        data[i + 2] = bgB;
-        data[i + 3] = 255;
+      // Chaque point clair des couvertures devient la destination d'un point de la forme
+      const goals: number[] = [];
+      if (morph) {
+        for (const cover of covers) {
+          const { pixels: source, width: sourceWidth } = dithered.get(cover)!;
+          const rect = cover.getBoundingClientRect();
+          const left = Math.round((rect.left - origin.left) / dot);
+          const top = Math.round((rect.top - origin.top) / dot);
+          source.forEach((color, i) => {
+            if (color === INK) goals.push(left + (i % sourceWidth), top + Math.floor(i / sourceWidth));
+          });
+        }
+        const rect = covers[0].getBoundingClientRect();
+        threshold = Math.max(80, rect.top + window.scrollY - window.innerHeight * 0.8);
       }
 
-      // Draw projected points with dithering shading
-      const totalPoints = [...nodes, ...ringPoints];
-      for (let i = 0; i < totalPoints.length; i++) {
-        const p = totalPoints[i];
-        // Rotate Y
-        const x1 = p.x * cosY + p.z * sinY;
-        const z1 = -p.x * sinY + p.z * cosY;
-        // Rotate X
-        const y2 = p.y * cosX - z1 * sinX;
-        const z2 = p.y * sinX + z1 * cosX;
+      const goalCount = goals.length / 2;
+      const needed = Math.max(MIN_POINTS, goalCount);
+      if (needed !== count) {
+        count = needed;
+        knot = buildKnot(count);
+        random = Float32Array.from({ length: count * 3 }, Math.random);
+      }
+      targets = new Float32Array(count * 2);
+      if (goalCount) {
+        // Mélange, pour que chaque image reçoive des points de toute la forme
+        const order = Uint32Array.from({ length: count }, (_, i) => i % goalCount);
+        for (let i = count - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        order.forEach((goal, i) => {
+          targets[i * 2] = goals[goal * 2];
+          targets[i * 2 + 1] = goals[goal * 2 + 1];
+        });
+      } else {
+        progress = 0;
+        showCovers(true);
+      }
+      dirty = true;
+    }
 
-        // Perspective projection
-        const fov = 260;
-        const scale = fov / (fov + z2 + 80);
-        const px = Math.round(cx + x1 * scale);
-        const py = Math.round(cy + y2 * scale);
+    function draw(time: number) {
+      pixels.fill(0, drawnTop * width, drawnBottom * width);
+      depth.fill(Infinity);
+      const clearedTop = drawnTop;
+      const clearedBottom = drawnBottom;
+      let top = height;
+      let bottom = 0;
 
-        // Lighting intensity based on depth Z
-        const intensity = Math.max(0, Math.min(1, (z2 + 100) / 180));
+      const plot = (x: number, y: number, size: number, color: number) => {
+        for (let py = Math.max(0, y); py < Math.min(height, y + size); py++) {
+          for (let px = Math.max(0, x); px < Math.min(width, x + size); px++) pixels[py * width + px] = color;
+        }
+        top = Math.min(top, Math.max(0, y));
+        bottom = Math.max(bottom, Math.min(height, y + size));
+      };
 
-        // Draw a small 2x2 or 3x3 pixel block with dithered pattern
-        const isAccent = i % 15 === 0; // Accent dots
-        const dotSize = scale > 1.1 ? 3 : 2;
+      const angleX = 0.35 + Math.sin(time * 0.35) * 0.3 + mouse.turnX;
+      const angleY = time * 0.32 + mouse.turnY;
+      const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+      const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+      const unit = shape.radius / 92;
+      const { points, normals } = knot;
+      const radius = MOUSE_RADIUS / dot;
+      const push = (MOUSE_PUSH / dot) * mouse.force;
+      const scatter = SCATTER / dot;
 
-        for (let dx = -1; dx < dotSize; dx++) {
-          for (let dy = -1; dy < dotSize; dy++) {
-            const sx = px + dx;
-            const sy = py + dy;
-            if (sx >= 0 && sx < width && sy >= 0 && sy < height) {
-              const bayerVal = bayer4x4[((sy % 4) + 4) % 4][((sx % 4) + 4) % 4] / 16;
-              if (intensity > bayerVal * 0.75) {
-                const idx = (sy * width + sx) * 4;
-                if (isAccent) {
-                  data[idx] = accentR;
-                  data[idx + 1] = accentG;
-                  data[idx + 2] = accentB;
-                } else {
-                  data[idx] = inkR;
-                  data[idx + 1] = inkG;
-                  data[idx + 2] = inkB;
-                }
-              }
+      for (let i = 0; i < count; i++) {
+        const t = clamp(progress * (1 + STAGGER) - random[i * 3] * STAGGER);
+        const k = i * 3;
+        const nz1 = -normals[k] * sinY + normals[k + 2] * cosY;
+        const nz = normals[k + 1] * sinX + nz1 * cosX;
+        if (t === 0 && nz > 0) continue; // face cachée
+
+        const x1 = points[k] * cosY + points[k + 2] * sinY;
+        const z1 = -points[k] * sinY + points[k + 2] * cosY;
+        const y2 = points[k + 1] * cosX - z1 * sinX;
+        const z2 = points[k + 1] * sinX + z1 * cosX;
+        const scale = (340 / (340 + z2)) * unit;
+        let x = shape.x + x1 * scale;
+        let y = shape.y + y2 * scale;
+
+        let near = 0;
+        if (push > 0.01 && t < 1) {
+          const dx = x - mouse.x;
+          const dy = y - mouse.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          if (distance < radius) {
+            near = (1 - distance / radius) * (1 - t);
+            // Chaque point réagit un peu différemment : le bord se déchire au lieu de glisser
+            const amount = near * push * (0.5 + random[k + 1] * 1.2);
+            x += (dx / distance) * amount;
+            y += (dy / distance) * amount;
+          }
+        }
+
+        if (t === 0) {
+          const nx = normals[k] * cosY + normals[k + 2] * sinY;
+          const ny = normals[k + 1] * cosX - nz1 * sinX;
+          const level = Math.max(0, -0.5 * nx - 0.55 * ny - 0.67 * nz) ** 1.5;
+          const bx = Math.floor(x / BLOCK);
+          const by = Math.floor(y / BLOCK);
+          // Déborde sur les cases voisines, pour que la surface n'ait pas de trous
+          for (let oy = -1; oy < 2; oy++) {
+            for (let ox = -1; ox < 2; ox++) {
+              const cx = bx + ox;
+              const cy = by + oy;
+              if (cx < 0 || cx >= blockWidth || cy < 0 || cy * BLOCK >= height) continue;
+              const cell = cy * blockWidth + cx;
+              if (z2 >= depth[cell]) continue;
+              depth[cell] = z2;
+              light[cell] = level;
+              tint[cell] = near > 0.12 + random[k + 2] * 0.5 ? 1 : 0;
+              top = Math.min(top, cy * BLOCK);
+              bottom = Math.max(bottom, Math.min(height, (cy + 1) * BLOCK));
             }
+          }
+        } else {
+          const eased = t * t * (3 - 2 * t);
+          const spread = Math.sin(Math.PI * t) * scatter;
+          x += (targets[i * 2] - x) * eased + (random[k + 1] - 0.5) * 2 * spread;
+          y += (targets[i * 2 + 1] - y) * eased + (random[k + 2] - 0.5) * 2 * spread;
+          // La plupart des points s'effacent pendant le trajet et réapparaissent à l'arrivée
+          if (i % IN_FLIGHT !== 0 && t < 0.8 + random[k + 1] * 0.18) continue;
+          plot(Math.round(x), Math.round(y), t < 0.45 ? BLOCK : 1, t < 0.9 && i % (IN_FLIGHT * 4) === 0 ? ACCENT : INK);
+        }
+      }
+
+      // Forme : un bloc est allumé si sa lumière dépasse le seuil de la trame
+      const shapeTop = Math.floor(top / BLOCK);
+      const shapeBottom = Math.ceil(bottom / BLOCK);
+      for (let cy = shapeTop; cy < shapeBottom; cy++) {
+        for (let cx = 0; cx < blockWidth; cx++) {
+          const cell = cy * blockWidth + cx;
+          if (depth[cell] !== Infinity && light[cell] + 0.02 > bayer8(cx, cy)) {
+            plot(cx * BLOCK, cy * BLOCK, BLOCK, tint[cell] ? ACCENT : INK);
           }
         }
       }
 
-      offCtx.putImageData(imgData, 0, 0);
-
-      // Scale up offscreen buffer with nearest-neighbor crispness
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(offscreen, 0, 0, canvas.width, canvas.height);
-
-      requestAnimationFrame(render);
+      drawnTop = Math.min(top, bottom);
+      drawnBottom = bottom;
+      const from = clearedBottom > clearedTop ? Math.min(clearedTop, drawnTop) : drawnTop;
+      const to = Math.max(clearedBottom, drawnBottom);
+      if (to > from) ctx!.putImageData(frame, 0, 0, 0, from, width, to - from);
     }
 
-    requestAnimationFrame(render);
+    let last = performance.now();
+    let time = 0;
+    function loop(now: number) {
+      // Arrête la boucle quand la page a été remplacée par une navigation
+      if (!canvas.isConnected) {
+        listeners.abort();
+        resize.disconnect();
+        return;
+      }
+      requestAnimationFrame(loop);
+      const delta = Math.min(0.05, Math.max(0, now - last) / 1000);
+      last = now;
+      if (!width) return;
+
+      if (morph) {
+        // Marge de 60 px entre l'aller et le retour, pour ne pas hésiter autour du seuil
+        goal = window.scrollY > threshold - (goal ? 60 : 0) ? 1 : 0;
+        const settled = progress === 1 && goal === 1;
+        // À l'arrivée sur la page, on se place directement au bon endroit
+        const step = (delta * 1000) / MORPH_MS;
+        if (progress < 0) progress = goal;
+        else progress = goal ? Math.min(1, progress + step) : Math.max(0, progress - step);
+        showCovers(progress === 1);
+        if (settled && !dirty) return;
+        if (progress === 1) {
+          // Les vraies couvertures ont pris le relais
+          ctx!.clearRect(0, 0, width, height);
+          pixels.fill(0);
+          drawnTop = drawnBottom = 0;
+          dirty = false;
+          return;
+        }
+      }
+      const box = canvas.getBoundingClientRect();
+      if (box.bottom < 0) return;
+
+      if (!still) time += delta;
+      else if (!dirty) return;
+      const ease = 1 - Math.exp(-delta * 8);
+      mouse.x = (mouse.goalX - box.left) / dot;
+      mouse.y = (mouse.goalY - box.top) / dot;
+      mouse.force += ((mouse.over ? 1 : 0) - mouse.force) * ease;
+      if (mouse.over) {
+        mouse.turnY += ((mouse.goalX / window.innerWidth - 0.5) * 0.9 - mouse.turnY) * ease * 0.4;
+        mouse.turnX += (-(mouse.goalY / window.innerHeight - 0.5) * 0.7 - mouse.turnX) * ease * 0.4;
+      }
+      draw(time + 1.2);
+      dirty = false;
+    }
+
+    // Les couvertures signalent chaque nouvelle trame (chargement, redimensionnement)
+    stage.addEventListener('dithered', (event) => {
+      dithered.set(event.target as HTMLElement, (event as CustomEvent<DitheredDetail>).detail);
+      measure();
+    });
+    if (!still) {
+      window.addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerType !== 'mouse') return;
+          mouse.over = true;
+          mouse.goalX = event.clientX;
+          mouse.goalY = event.clientY;
+        },
+        { signal, passive: true }
+      );
+      document.documentElement.addEventListener('mouseleave', () => (mouse.over = false), { signal });
+    }
+    const resize = new ResizeObserver(measure);
+    resize.observe(stage);
+    resize.observe(slot);
+    requestAnimationFrame(loop);
   }
 
   // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
-  document.addEventListener('astro:page-load', initDitherCanvas);
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('.dither-stage').forEach(setupStage);
+  });
 </script>
-

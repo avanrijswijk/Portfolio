@@ -77,7 +77,13 @@
     @apply btn bg-accent text-paper hover:bg-ink;
   }
   .btn-secondary {
-    @apply btn border border-border text-ink hover:border-ink;
+    @apply btn border border-border bg-paper text-ink hover:border-ink;
+  }
+
+  /* Détoure le texte posé sur la forme tramée de l'accueil */
+  .text-cutout {
+    text-shadow: 3px 0 var(--color-bg), -3px 0 var(--color-bg), 0 3px var(--color-bg), 0 -3px var(--color-bg),
+      2px 2px var(--color-bg), -2px 2px var(--color-bg), 2px -2px var(--color-bg), -2px -2px var(--color-bg);
   }
 
   .link {

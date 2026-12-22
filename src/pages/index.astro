@@ -11,38 +11,43 @@ const { contacts } = PROFILE;
 ---
 
 <Layout>
-  <section class="page grid items-center gap-6 pb-16 pt-10 lg:min-h-[calc(100vh-5rem)] lg:grid-cols-12 lg:pb-24 lg:pt-0">
-    <div class="lg:col-span-7">
-      <h1 class="font-serif text-6xl leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
-        Adrian<br />van Rijswijk
-      </h1>
-      <p class="mt-8 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
-        Développeur junior en développement Web / Logiciel et culture DevOps. Actuellement en BUT Informatique, je recherche un stage de 16 semaines pour approfondir mes acquis et améliorer mes compétences professionnelles.
-      </p>
-      <div class="mt-10 flex flex-wrap gap-3">
-        <a href="#projets" class="btn-primary">Voir mes projets</a>
-        {contacts.cvUrl ? (
-          <a href={contacts.cvUrl} target="_blank" rel="noopener noreferrer" class="btn-secondary">Télécharger mon CV</a>
-        ) : (
-          <a href="#contact" class="btn-secondary">Me contacter</a>
-        )}
+  <DitherVisual>
+    <section class="page relative flex flex-col justify-center pb-12 pt-10 lg:min-h-[calc(100vh-5rem)] lg:pb-20 lg:pt-0">
+      <div>
+        <h1 class="text-cutout font-serif text-[18vw] leading-[0.88] tracking-tight sm:text-[min(11.5vw,21vh,9.25rem)]">
+          Adrian<br />van Rijswijk
+        </h1>
+        <p class="text-cutout mt-10 max-w-lg text-lg leading-relaxed text-muted">
+          Développeur junior en développement Web / Logiciel et culture DevOps. Actuellement en BUT Informatique, je recherche un stage de 16 semaines pour approfondir mes acquis et améliorer mes compétences professionnelles.
+        </p>
+        <div class="mt-10 flex flex-wrap gap-3">
+          <a href="#projets" class="btn-primary">Voir mes projets</a>
+          {contacts.cvUrl ? (
+            <a href={contacts.cvUrl} target="_blank" rel="noopener noreferrer" class="btn-secondary">Télécharger mon CV</a>
+          ) : (
+            <a href="#contact" class="btn-secondary">Me contacter</a>
+          )}
+        </div>
       </div>
-    </div>
-    <div class="lg:col-span-5">
-      <DitherVisual />
-    </div>
-  </section>
+      <!-- Emplacement de la forme : sous le texte sur mobile, derrière le nom sur grand écran -->
+      <div
+        data-shape
+        class="pointer-events-none mt-10 h-[88vw] max-h-[460px] lg:absolute lg:-right-6 lg:top-1/2 lg:mt-0 lg:h-[min(86vh,720px)] lg:max-h-none lg:w-[min(86vh,720px)] lg:-translate-y-1/2"
+      >
+      </div>
+    </section>
 
-  <section id="projets" class="page py-16 lg:py-20">
-    <h2 class="font-serif text-4xl tracking-tight sm:text-5xl">Projets phares</h2>
-    <div class="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-3">
-      {getFeaturedProjects().map((project) => {
-        const competence = COMPETENCES.find((c) => c.id === project.competenceId)!;
-        return <ProjectCard project={project} detail={`Compétence ${competence.number} : ${competence.name}`} />;
-      })}
-    </div>
-    <a href={`${base}projets`} class="btn-secondary mt-12">Voir les {PROJECTS.length} projets par compétence</a>
-  </section>
+    <section id="projets" class="page py-16 lg:py-20">
+      <h2 class="text-cutout font-serif text-4xl tracking-tight sm:text-5xl">Projets phares</h2>
+      <div class="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-3">
+        {getFeaturedProjects().map((project) => {
+          const competence = COMPETENCES.find((c) => c.id === project.competenceId)!;
+          return <ProjectCard project={project} detail={`Compétence ${competence.number} : ${competence.name}`} />;
+        })}
+      </div>
+      <a href={`${base}projets`} class="btn-secondary mt-12">Voir les {PROJECTS.length} projets par compétence</a>
+    </section>
+  </DitherVisual>
 
   <section id="profil" class="page grid gap-8 py-16 lg:grid-cols-12 lg:gap-10 lg:py-24">
     <h2 class="font-serif text-4xl tracking-tight sm:text-5xl lg:col-span-4">Profil</h2>
