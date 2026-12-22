@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<radialGradient id="bg" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#1b2422"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>
+<radialGradient id="a" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c9fff5"/><stop offset="1" stop-color="#07917a"/></radialGradient><radialGradient id="b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#777"/></radialGradient><radialGradient id="e" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#0a0a0a"/><stop offset="1" stop-color="#2a3331"/></radialGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#bg)"/>
+<circle cx="340" cy="110" r="42" fill="url(#e)"/>
+<circle cx="440" cy="110" r="42" fill="url(#e)"/>
+<circle cx="540" cy="110" r="42" fill="url(#e)"/>
+<circle cx="640" cy="110" r="42" fill="url(#e)"/>
+<circle cx="740" cy="110" r="42" fill="url(#e)"/>
+<circle cx="840" cy="110" r="42" fill="url(#e)"/>
+<circle cx="940" cy="110" r="42" fill="url(#e)"/>
+<circle cx="340" cy="210" r="42" fill="url(#e)"/>
+<circle cx="440" cy="210" r="42" fill="url(#e)"/>
+<circle cx="540" cy="210" r="42" fill="url(#e)"/>
+<circle cx="640" cy="210" r="42" fill="url(#e)"/>
+<circle cx="740" cy="210" r="42" fill="url(#e)"/>
+<circle cx="840" cy="210" r="42" fill="url(#e)"/>
+<circle cx="940" cy="210" r="42" fill="url(#e)"/>
+<circle cx="340" cy="310" r="42" fill="url(#e)"/>
+<circle cx="440" cy="310" r="42" fill="url(#e)"/>
+<circle cx="540" cy="310" r="42" fill="url(#e)"/>
+<circle cx="640" cy="310" r="42" fill="url(#e)"/>
+<circle cx="740" cy="310" r="42" fill="url(#a)"/>
+<circle cx="840" cy="310" r="42" fill="url(#e)"/>
+<circle cx="940" cy="310" r="42" fill="url(#e)"/>
+<circle cx="340" cy="410" r="42" fill="url(#e)"/>
+<circle cx="440" cy="410" r="42" fill="url(#e)"/>
+<circle cx="540" cy="410" r="42" fill="url(#e)"/>
+<circle cx="640" cy="410" r="42" fill="url(#a)"/>
+<circle cx="740" cy="410" r="42" fill="url(#b)"/>
+<circle cx="840" cy="410" r="42" fill="url(#e)"/>
+<circle cx="940" cy="410" r="42" fill="url(#e)"/>
+<circle cx="340" cy="510" r="42" fill="url(#e)"/>
+<circle cx="440" cy="510" r="42" fill="url(#e)"/>
+<circle cx="540" cy="510" r="42" fill="url(#a)"/>
+<circle cx="640" cy="510" r="42" fill="url(#b)"/>
+<circle cx="740" cy="510" r="42" fill="url(#a)"/>
+<circle cx="840" cy="510" r="42" fill="url(#b)"/>
+<circle cx="940" cy="510" r="42" fill="url(#e)"/>
+<circle cx="340" cy="610" r="42" fill="url(#e)"/>
+<circle cx="440" cy="610" r="42" fill="url(#a)"/>
+<circle cx="540" cy="610" r="42" fill="url(#b)"/>
+<circle cx="640" cy="610" r="42" fill="url(#a)"/>
+<circle cx="740" cy="610" r="42" fill="url(#b)"/>
+<circle cx="840" cy="610" r="42" fill="url(#b)"/>
+<circle cx="940" cy="610" r="42" fill="url(#e)"/>
+
+</svg>

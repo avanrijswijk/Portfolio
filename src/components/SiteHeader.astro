@@ -1,0 +1,24 @@
+---
+// En-tête commun à toutes les pages
+const base = import.meta.env.BASE_URL;
+const onProjects = Astro.url.pathname.startsWith(`${base}projets`);
+---
+
+<header class="sticky top-0 z-50 bg-paper">
+  <div class="page flex h-16 items-center justify-between gap-6 sm:h-20">
+    <a href={base} class="whitespace-nowrap font-serif text-xl transition-colors hover:text-accent sm:text-2xl">
+      Adrian van Rijswijk
+    </a>
+    <nav class="flex items-center gap-5 sm:gap-8" aria-label="Navigation principale">
+      <a
+        href={`${base}projets`}
+        aria-current={onProjects ? 'page' : undefined}
+        class:list={['transition-colors hover:text-accent', onProjects ? 'text-ink' : 'text-muted']}
+      >
+        Projets
+      </a>
+      <a href={`${base}#profil`} class="hidden text-muted transition-colors hover:text-accent sm:block">Profil</a>
+      <a href={`${base}#contact`} class="text-muted transition-colors hover:text-accent">Contact</a>
+    </nav>
+  </div>
+</header>

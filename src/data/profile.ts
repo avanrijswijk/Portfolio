@@ -3,7 +3,7 @@ import type { ProfileData } from '../types/portfolio';
 export const PROFILE: ProfileData = {
   fullName: 'Adrian van Rijswijk',
   academicPath: [
-    'Étudiant en 3ème année de BUT Informatique (Parcours RACDV) · Université de Limoges / IUT du Limousin.',
+    'Étudiant en 3ᵉ année de BUT Informatique (parcours RACDV) à l’IUT du Limousin, Université de Limoges.',
     'Formation axée sur la rigueur algorithmique, la conduite de projets (gestion et méthodes Agiles), l’administration système sous Linux, le génie logiciel et la sécurité.',
   ],
   hobbies:
@@ -15,6 +15,6 @@ export const PROFILE: ProfileData = {
     studentEmail: 'adrian.van-rijswijk@etu.unilim.fr',
     github: 'https://github.com/avanrijswijk',
     linkedin: 'https://www.linkedin.com/in/adrian-vanrijswijk',
-    cvUrl: '#',
+    cvUrl: '', // À compléter, ex. '/Portfolio/cv.pdf' (fichier à déposer dans public/)
   },
 };

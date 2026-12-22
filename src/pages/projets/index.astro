@@ -1,506 +1,104 @@
 ---
-// src/pages/projets/index.astro
-// Catalogue des projets - L'Index Interactif Split-Screen (60% Liste éditoriale / 40% Sticky Preview)
+// Tous les projets, présentés par compétence du BUT Informatique
 import Layout from '../../layouts/Layout.astro';
-import SecondaryHUD from '../../components/SecondaryHUD.astro';
-import { COMPETENCES, PROJECTS, type Project } from '../../data/projects';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { COMPETENCES, getButYear, getLearningCodes, getProjectsForCompetence, PROJECTS } from '../../data/projects';
 
-// Fonction de correspondance BUT
-function getProjectButYear(project: Project): 'BUT 1' | 'BUT 2' | 'BUT 3' {
-  if (project.title.includes('1.') || project.year === '2023') return 'BUT 1';
-  if (project.title.includes('2.') || project.title.includes('A2') || project.title.includes('R4.') || project.year === '2024') return 'BUT 2';
-  return 'BUT 3';
-}
+// Seules les années qui ont au moins un projet sont proposées
+const years = ['BUT 1', 'BUT 2', 'BUT 3'].filter((y) => PROJECTS.some((p) => getButYear(p) === y));
 
-const allProjects = PROJECTS;
-const defaultProject = allProjects[0];
+const filterClass =
+  'border-b-2 border-transparent py-1.5 text-muted transition-colors hover:text-ink aria-pressed:border-accent aria-pressed:text-ink';
 ---
 
 <Layout
-  title="Catalogue & Référentiel des Projets // Adrian van Rijswijk"
-  description="Référentiel des 9 projets et situations professionnelles d'Adrian van Rijswijk, structurés selon les 6 compétences du BUT Informatique."
+  title="Projets par compétence, Adrian van Rijswijk"
+  description={`Les ${PROJECTS.length} projets d’Adrian van Rijswijk, classés selon les six compétences du BUT Informatique.`}
 >
-  <div class="min-h-screen bg-[#0a0a0a] text-[#ededed]">
-    <!-- HUD fixe aux 4 coins adapté aux pages secondaires -->
-    <SecondaryHUD currentPath="/projets" pageContext="RÉFÉRENTIEL : 09 PROJETS // 6 COMPÉTENCES" />
+  <div class="page pt-10 lg:pt-16">
+    <h1 class="font-serif text-5xl tracking-tight sm:text-6xl lg:text-7xl">Projets par compétence</h1>
+    <p class="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
+      Mes {PROJECTS.length} projets, en cours comme en stage, classés selon les six compétences du BUT Informatique.
+    </p>
 
-    <!-- Corps principal avec espacement respirant -->
-    <main class="pt-24 sm:pt-28 pb-28 px-4 sm:px-8 lg:px-14">
-      <div class="max-w-7xl mx-auto">
-        <!-- En-tête éditorial aéré -->
-        <header class="mb-10 sm:mb-14">
-          <div class="flex items-center gap-3 font-mono text-xs text-[#888888] uppercase tracking-widest mb-3">
-            <span class="w-1.5 h-1.5 bg-accent"></span>
-            <span class="text-[#ededed] font-semibold">[01] CATALOGUE DES RÉALISATIONS</span>
-            <span class="text-[#444444]">//</span>
-            <span>BUT INFORMATIQUE RACDV</span>
+    <div class="mt-10 flex flex-col gap-4 lg:flex-row lg:justify-between">
+      <div class="flex flex-wrap gap-x-6 gap-y-1" role="group" aria-label="Filtrer par compétence">
+        <button type="button" data-filter="comp" data-value="" aria-pressed="true" class={filterClass}>Toutes</button>
+        {COMPETENCES.map((c) => (
+          <button type="button" data-filter="comp" data-value={c.id} aria-pressed="false" class={filterClass}>
+            {c.number}. {c.name}
+          </button>
+        ))}
+      </div>
+      <div class="flex flex-wrap gap-x-6 gap-y-1" role="group" aria-label="Filtrer par année">
+        <button type="button" data-filter="year" data-value="" aria-pressed="true" class={filterClass}>Toutes les années</button>
+        {years.map((y) => (
+          <button type="button" data-filter="year" data-value={y} aria-pressed="false" class={filterClass}>{y}</button>
+        ))}
+      </div>
+    </div>
+
+    <div class="mt-10 lg:mt-12">
+      {COMPETENCES.map((competence) => (
+        <section
+          id={competence.id}
+          data-competence={competence.id}
+          class="grid gap-8 border-t border-border py-12 lg:grid-cols-12 lg:gap-10 lg:py-16 [&[hidden]]:hidden"
+        >
+          <div class="lg:col-span-4">
+            <div class="lg:sticky lg:top-28">
+              <h2>
+                <span class="block font-serif text-4xl tracking-tight sm:text-5xl">{competence.number}. {competence.name}</span>
+                <span class="mt-3 block text-lg">{competence.title.split(' : ')[1]}</span>
+              </h2>
+              <p class="mt-3 max-w-md leading-relaxed text-muted">{competence.description}</p>
+            </div>
           </div>
-
-          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl tracking-tight text-[#ededed] leading-tight mb-4">
-            Index des Projets & Réalisations
-          </h1>
-
-          <p class="font-mono text-xs sm:text-sm text-[#888888] max-w-3xl leading-relaxed">
-            Consultez l'ensemble des projets académiques (SAÉ) et professionnels. Utilisez les filtres typographiques ci-dessous pour explorer les réalisations par compétence ou par année de formation.
-          </p>
-        </header>
-
-        <!-- Barre de filtres typographiques minimalistes (sans boîtes lourdes) -->
-        <section class="border-y border-[#222222] py-4 mb-6" aria-label="Filtres de compétences et années">
-          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 font-mono text-xs">
-            <!-- Filtres par Compétences (C1 à C6) -->
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span class="text-[#555555] uppercase text-[10px] tracking-wider mr-1">Compétence :</span>
-              <button
-                type="button"
-                data-filter-comp="all"
-                class="comp-filter-btn flex items-center gap-1.5 text-[#ededed] font-bold border-b-2 border-accent pb-0.5 cursor-pointer uppercase transition-colors"
-              >
-                <span>Toutes</span>
-              </button>
-              {COMPETENCES.map((comp) => (
-                <button
-                  type="button"
-                  data-filter-comp={comp.id}
-                  class="comp-filter-btn flex items-center gap-1.5 text-[#777777] hover:text-white transition-colors cursor-pointer uppercase"
-                >
-                  <span class="text-[10px] opacity-70">[{comp.shortCode}]</span>
-                  <span>{comp.name}</span>
-                </button>
-              ))}
-            </div>
-
-            <!-- Filtres par Année (BUT 1, BUT 2, BUT 3) -->
-            <div class="flex items-center gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-[#222222] w-full md:w-auto">
-              <span class="text-[#555555] uppercase text-[10px] tracking-wider mr-1">Cycle :</span>
-              <button
-                type="button"
-                data-filter-year="all"
-                class="year-filter-btn text-[#ededed] font-bold border-b-2 border-accent pb-0.5 cursor-pointer uppercase transition-colors"
-              >
-                Tous
-              </button>
-              <button
-                type="button"
-                data-filter-year="BUT 1"
-                class="year-filter-btn text-[#777777] hover:text-white transition-colors cursor-pointer uppercase"
-              >
-                BUT 1
-              </button>
-              <button
-                type="button"
-                data-filter-year="BUT 2"
-                class="year-filter-btn text-[#777777] hover:text-white transition-colors cursor-pointer uppercase"
-              >
-                BUT 2
-              </button>
-              <button
-                type="button"
-                data-filter-year="BUT 3"
-                class="year-filter-btn text-[#777777] hover:text-white transition-colors cursor-pointer uppercase"
-              >
-                BUT 3
-              </button>
-            </div>
+          <div class="grid content-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:col-span-8">
+            {getProjectsForCompetence(competence).map((project) => (
+              <ProjectCard
+                project={project}
+                detail={getLearningCodes(project, competence).join(', ')}
+                data-year={getButYear(project)}
+              />
+            ))}
           </div>
         </section>
-
-        <!-- Bannière contextuelle réflexive de compétence active -->
-        <div
-          id="competence-context-banner"
-          class="mb-8 p-4 sm:p-5 border-l-2 border-accent bg-[#0d0d0d] font-mono text-xs leading-relaxed text-[#888888] transition-all"
-        >
-          <div id="banner-title" class="text-[#ededed] font-bold text-sm mb-1 uppercase tracking-wide">
-            SYNTHÈSE DU RÉFÉRENTIEL // TOUTES COMPÉTENCES
-          </div>
-          <div id="banner-desc">
-            Explorez les projets du cursus. Survolez une ligne dans la liste pour prévisualiser instantanément son architecture, sa capture visuelle et ses spécifications techniques.
-          </div>
-        </div>
-
-        <!-- ========================================================
-             SPLIT-SCREEN ASYMÉTRIQUE : 60% GAUCHE / 40% DROITE STICKY
-             ======================================================== -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <!-- Zone Gauche (60% - lg:col-span-7) : Liste d'index éditoriale -->
-          <div class="lg:col-span-7">
-            <div id="projects-index-list" class="divide-y divide-[#222222]">
-              {allProjects.map((project, idx) => {
-                const butYear = getProjectButYear(project);
-                const displayIndex = (idx + 1).toString().padStart(2, '0');
-
-                return (
-                  <article
-                    class="project-row group py-6 sm:py-7 transition-colors cursor-pointer block select-none"
-                    data-slug={project.slug}
-                    data-comp={project.competenceId}
-                    data-year={butYear}
-                    data-title={project.title}
-                    data-index={project.index}
-                    data-period={project.year}
-                    data-comptitle={project.competenceTitle}
-                    data-shortdesc={project.shortDescription}
-                    data-techprob={project.technicalProblem}
-                    data-tags={JSON.stringify(project.tags)}
-                    data-image={project.image || (project.images.length > 0 ? project.images[0] : '')}
-                  >
-                    <!-- En-tête de ligne avec contexte et compétence -->
-                    <div class="flex items-center justify-between text-[11px] font-mono text-[#666666] mb-1.5">
-                      <div class="flex items-center gap-2">
-                        <span class="text-accent font-bold">[{displayIndex}]</span>
-                        <span>//</span>
-                        <span class="text-[#888888]">{project.year}</span>
-                        <span>//</span>
-                        <span class="text-emerald-400 font-semibold">{butYear}</span>
-                      </div>
-                      <span class="text-[#888888] uppercase text-[10px] tracking-wider font-semibold">
-                        ■ {project.competenceId.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <!-- Titre du projet en grand Serif avec décalage au survol -->
-                    <div class="flex items-baseline justify-between gap-4">
-                      <a
-                        href={`${import.meta.env.BASE_URL}projets/${project.slug}`}
-                        class="font-serif text-2xl sm:text-3xl lg:text-4xl text-[#ededed] group-hover:text-accent group-hover:translate-x-2 transition-all duration-150 leading-snug"
-                      >
-                        {project.title}
-                      </a>
-                      <span class="text-[#555555] group-hover:text-accent group-hover:translate-x-1.5 transition-all duration-150 font-mono text-sm hidden sm:inline">
-                        →
-                      </span>
-                    </div>
-
-                    <!-- Métadonnées descriptives -->
-                    <div class="mt-2 flex flex-wrap items-center gap-3 font-mono text-xs text-[#888888]">
-                      <span class="text-[11px] text-[#777777]">{project.competenceTitle}</span>
-                      <span class="text-[#444444]">//</span>
-                      <span class="text-[11px] text-[#555555]">{project.category}</span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            <!-- Message d'état vide si aucun résultat -->
-            <div
-              id="empty-results-msg"
-              class="hidden py-16 text-center font-mono text-xs text-[#777777] border border-dashed border-[#222222] p-8"
-            >
-              Aucun projet ne correspond à cette combinaison de filtres.
-            </div>
-          </div>
-
-          <!-- Zone Droite (40% - lg:col-span-5) : Prévisualisation Fixe "Sticky" -->
-          <div class="hidden lg:block lg:col-span-5">
-            <aside
-              id="sticky-preview"
-              class="sticky top-28 border border-[#222222] bg-[#0c0c0c] p-5 sm:p-6 select-none transition-all duration-150"
-              aria-label="Prévisualisation dynamique du projet"
-            >
-              <!-- En-tête technique preview -->
-              <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#222222] font-mono text-[11px] text-[#888888]">
-                <div class="flex items-center gap-2">
-                  <span id="preview-index" class="text-accent font-bold">[{defaultProject.index}]</span>
-                  <span>//</span>
-                  <span id="preview-year">{defaultProject.year}</span>
-                </div>
-                <span id="preview-comp-badge" class="border border-accent/60 text-accent px-1.5 py-0.5 text-[9px] uppercase font-semibold">
-                  ■ {defaultProject.competenceId.toUpperCase()}
-                </span>
-              </div>
-
-              <!-- Cadre visuel adaptatif (Image ou Visualiseur 1-bit) -->
-              <div
-                id="preview-visual-box"
-                class="h-44 sm:h-48 w-full bg-[#060606] border border-[#1f1f1f] flex items-center justify-center p-2 overflow-hidden mb-4 relative"
-              >
-                <!-- Image du projet si disponible -->
-                <img
-                  id="preview-img"
-                  src={defaultProject.image || (defaultProject.images.length > 0 ? defaultProject.images[0] : '')}
-                  alt={defaultProject.title}
-                  class={`max-w-full max-h-full object-contain grayscale opacity-85 transition-all duration-200 ${
-                    defaultProject.image ? 'block' : 'hidden'
-                  }`}
-                />
-
-                <!-- Placeholder télémétrie 1-bit si projet sans image -->
-                <div
-                  id="preview-telemetry"
-                  class={`w-full h-full p-4 flex flex-col justify-between font-mono text-[10px] text-[#888888] bg-[#090909] ${
-                    defaultProject.image ? 'hidden' : 'flex'
-                  }`}
-                >
-                  <div class="flex items-center justify-between border-b border-[#222222] pb-1.5">
-                    <span class="text-[#ededed] font-bold">TOPOLOGIE & CODE SOURCE</span>
-                    <span class="text-emerald-400">● ACTIF</span>
-                  </div>
-                  <div class="text-[9px] space-y-1 my-auto">
-                    <div class="text-[#555555]">// INFRASTRUCTURE & ARCHITECTURE</div>
-                    <div id="preview-telemetry-subtitle" class="text-accent">DSI UNIVERSITÉ DE LIMOGES</div>
-                    <div class="text-[#888888]">VALIDATION DU RÉFÉRENTIEL BUT</div>
-                  </div>
-                  <div class="border-t border-[#222222] pt-1.5 flex justify-between text-[9px] text-[#555555]">
-                    <span>SYSTÈME LINUX</span>
-                    <span class="text-[#ededed]">DEV_OPS</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Titre du projet en grand Serif -->
-              <h3
-                id="preview-title"
-                class="font-serif text-2xl text-[#ededed] mb-2 leading-snug"
-              >
-                {defaultProject.title}
-              </h3>
-
-              <!-- Résumé court -->
-              <p
-                id="preview-desc"
-                class="font-mono text-xs text-[#888888] line-clamp-3 leading-relaxed mb-3"
-              >
-                {defaultProject.shortDescription}
-              </p>
-
-              <!-- Problématique technique -->
-              <div class="p-3 border-l-2 border-accent bg-[#121212] mb-4">
-                <span class="font-mono text-[10px] uppercase text-[#ededed] font-semibold block mb-0.5">
-                  Problématique technique :
-                </span>
-                <p id="preview-problem" class="font-mono text-[11px] text-[#888888] line-clamp-2 leading-relaxed">
-                  {defaultProject.technicalProblem}
-                </p>
-              </div>
-
-              <!-- Tags de la stack -->
-              <div id="preview-tags" class="flex flex-wrap gap-1 font-mono text-[10px] text-[#777777] mb-5">
-                {defaultProject.tags.map((tag) => (
-                  <span class="px-2 py-0.5 border border-[#222222] bg-[#141414]">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <!-- Bouton d'action franc pour ouvrir la fiche -->
-              <a
-                id="preview-link"
-                href={`${import.meta.env.BASE_URL}projets/${defaultProject.slug}`}
-                class="w-full py-3.5 bg-white text-black hover:bg-accent hover:text-black transition-colors duration-100 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>OUVRIR L'ÉTUDE DE CAS</span>
-                <span>→</span>
-              </a>
-            </aside>
-          </div>
-        </div>
-      </div>
-    </main>
+      ))}
+    </div>
+    <p id="no-project" class="border-t border-border py-12 text-lg text-muted" hidden>
+      Aucun projet ne correspond à ces deux filtres. Essayez une autre année ou une autre compétence.
+    </p>
   </div>
 </Layout>
 
 <script>
-  // ========================================================
-  // INTERACTIVE SPLIT-SCREEN CONTROLLER & FILTERS
-  // ========================================================
-  function initProjectCatalog() {
-    const rows = Array.from(document.querySelectorAll<HTMLElement>('.project-row'));
-    const compFilterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.comp-filter-btn'));
-    const yearFilterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.year-filter-btn'));
-    const emptyMsg = document.getElementById('empty-results-msg');
+  function initFilters() {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-competence]'));
+    const noProject = document.getElementById('no-project');
+    if (!buttons.length || !noProject) return;
 
-    // Éléments de la preview sticky à droite
-    const previewIndex = document.getElementById('preview-index');
-    const previewYear = document.getElementById('preview-year');
-    const previewCompBadge = document.getElementById('preview-comp-badge');
-    const previewImg = document.getElementById('preview-img') as HTMLImageElement | null;
-    const previewTelemetry = document.getElementById('preview-telemetry');
-    const previewTitle = document.getElementById('preview-title');
-    const previewDesc = document.getElementById('preview-desc');
-    const previewProblem = document.getElementById('preview-problem');
-    const previewTags = document.getElementById('preview-tags');
-    const previewLink = document.getElementById('preview-link') as HTMLAnchorElement | null;
+    const active: Record<string, string> = { comp: '', year: '' };
 
-    // Éléments de la bannière contextuelle
-    const bannerTitle = document.getElementById('banner-title');
-    const bannerDesc = document.getElementById('banner-desc');
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter!;
+        active[filter] = button.dataset.value!;
+        buttons
+          .filter((b) => b.dataset.filter === filter)
+          .forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
 
-    const COMPETENCE_DESCRIPTIONS: Record<string, { title: string; desc: string }> = {
-      all: {
-        title: 'SYNTHÈSE DU RÉFÉRENTIEL // TOUTES COMPÉTENCES',
-        desc: 'Explorez les 9 projets du cursus. Survolez une ligne dans la liste pour prévisualiser instantanément son architecture, sa capture visuelle et ses spécifications techniques.',
-      },
-      c1: {
-        title: 'C1 // RÉALISER : DÉVELOPPER DES APPLICATIONS INFORMATIQUES',
-        desc: 'Conception, codage, test et intégration d’applications logicielles, web et mobiles avec architectures maintenables (MVC, MVVM) et typage strict.',
-      },
-      c2: {
-        title: 'C2 // OPTIMISER : AMÉLIORER LES PERFORMANCES D’APPLICATIONS',
-        desc: 'Analyse formelle de la complexité algorithmique (Big-O), sélection de structures de données matricielles et implémentation d’algorithmes heuristiques.',
-      },
-      c3: {
-        title: 'C3 // ADMINISTRER : GÉRER LES SYSTÈMES INFORMATIQUES COMMUNICANTS',
-        desc: 'Configuration de réseaux virtualisés (Kathara, CIDR/VLSM), déploiement sécurisé de conteneurs Docker éphémères et administration d’environnements Linux.',
-      },
-      c4: {
-        title: 'C4 // GÉRER : SUPERVISER DES DONNÉES DE L’INFORMATION',
-        desc: 'Conception conceptuelle (MCD/MLD), normalisation 3NF, requêtage analytique SQL optimisé et restitution graphique interactive de données (KPIs).',
-      },
-      c5: {
-        title: 'C5 // CONDUIRE : PILOTER DES PROJETS INFORMATIQUES',
-        desc: 'Méthodologies agiles, formalisation méthodique d’exigences client (SWOT, RACI, SMART), planification de jalons (Gantt) et chiffrage budgétaire.',
-      },
-      c6: {
-        title: 'C6 // COLLABORER : TRAVAILLER DANS UNE ÉQUIPE INFORMATIQUE',
-        desc: 'Pratiques collaboratives rigoureuses sous Git/GitHub, intégration au sein d’équipes de développement et communication technique structurée.',
-      },
-    };
-
-    let activeComp = 'all';
-    let activeYear = 'all';
-
-    // ------------------------------------------------------
-    // Mise à jour de la prévisualisation Sticky à droite
-    // ------------------------------------------------------
-    function updatePreview(row: HTMLElement) {
-      const slug = row.getAttribute('data-slug') || '';
-      const title = row.getAttribute('data-title') || '';
-      const index = row.getAttribute('data-index') || '001';
-      const period = row.getAttribute('data-period') || '2024';
-      const comp = row.getAttribute('data-comp') || 'c1';
-      const shortDesc = row.getAttribute('data-shortdesc') || '';
-      const techProb = row.getAttribute('data-techprob') || '';
-      const image = row.getAttribute('data-image') || '';
-      let tags: string[] = [];
-      try {
-        tags = JSON.parse(row.getAttribute('data-tags') || '[]');
-      } catch (e) {
-        tags = [];
-      }
-
-      if (previewIndex) previewIndex.textContent = `[${index}]`;
-      if (previewYear) previewYear.textContent = period;
-      if (previewCompBadge) previewCompBadge.textContent = `■ ${comp.toUpperCase()}`;
-      if (previewTitle) previewTitle.textContent = title;
-      if (previewDesc) previewDesc.textContent = shortDesc;
-      if (previewProblem) previewProblem.textContent = techProb;
-      const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
-      if (previewLink) previewLink.href = `${baseUrl}projets/${slug}`;
-
-      // Image vs Télémétrie
-      if (image && previewImg) {
-        previewImg.src = image;
-        previewImg.classList.remove('hidden');
-        previewImg.classList.add('block');
-        if (previewTelemetry) {
-          previewTelemetry.classList.add('hidden');
-          previewTelemetry.classList.remove('flex');
-        }
-      } else {
-        if (previewImg) {
-          previewImg.classList.add('hidden');
-          previewImg.classList.remove('block');
-        }
-        if (previewTelemetry) {
-          previewTelemetry.classList.remove('hidden');
-          previewTelemetry.classList.add('flex');
-        }
-      }
-
-      // Tags
-      if (previewTags) {
-        previewTags.innerHTML = tags
-          .slice(0, 5)
-          .map(
-            (t) => `<span class="px-2 py-0.5 border border-[#222222] bg-[#141414] text-[#ededed]">${t}</span>`
-          )
-          .join('');
-      }
-    }
-
-    // Événement au survol de chaque ligne
-    rows.forEach((row) => {
-      row.addEventListener('mouseenter', () => updatePreview(row));
-      row.addEventListener('focus', () => updatePreview(row));
-    });
-
-    // ------------------------------------------------------
-    // Filtrage dynamique
-    // ------------------------------------------------------
-    function applyFilters() {
-      let visibleCount = 0;
-      let firstVisibleRow: HTMLElement | null = null;
-
-      rows.forEach((row) => {
-        const rowComp = row.getAttribute('data-comp');
-        const rowYear = row.getAttribute('data-year');
-
-        const matchComp = activeComp === 'all' || rowComp === activeComp;
-        const matchYear = activeYear === 'all' || rowYear === activeYear;
-
-        if (matchComp && matchYear) {
-          row.style.display = 'block';
-          visibleCount++;
-          if (!firstVisibleRow) firstVisibleRow = row;
-        } else {
-          row.style.display = 'none';
-        }
-      });
-
-      // Affichage du message si aucun résultat
-      if (emptyMsg) {
-        emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
-      }
-
-      // Met à jour la preview sur le premier résultat visible
-      if (firstVisibleRow) {
-        updatePreview(firstVisibleRow);
-      }
-
-      // Mise à jour de la bannière contextuelle de compétence
-      if (bannerTitle && bannerDesc) {
-        const info = COMPETENCE_DESCRIPTIONS[activeComp] || COMPETENCE_DESCRIPTIONS.all;
-        bannerTitle.textContent = info.title;
-        bannerDesc.textContent = info.desc;
-      }
-    }
-
-    // Clics sur les filtres de compétences
-    compFilterBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const comp = btn.getAttribute('data-filter-comp') || 'all';
-        activeComp = comp;
-
-        compFilterBtns.forEach((b) => {
-          b.classList.remove('text-[#ededed]', 'font-bold', 'border-b-2', 'border-accent', 'pb-0.5');
-          b.classList.add('text-[#777777]');
+        sections.forEach((section) => {
+          const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-year]'));
+          cards.forEach((card) => (card.hidden = active.year !== '' && card.dataset.year !== active.year));
+          section.hidden =
+            (active.comp !== '' && section.dataset.competence !== active.comp) || cards.every((card) => card.hidden);
         });
-        btn.classList.remove('text-[#777777]');
-        btn.classList.add('text-[#ededed]', 'font-bold', 'border-b-2', 'border-accent', 'pb-0.5');
-
-        applyFilters();
-      });
-    });
-
-    // Clics sur les filtres d'années
-    yearFilterBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const year = btn.getAttribute('data-filter-year') || 'all';
-        activeYear = year;
-
-        yearFilterBtns.forEach((b) => {
-          b.classList.remove('text-[#ededed]', 'font-bold', 'border-b-2', 'border-accent', 'pb-0.5');
-          b.classList.add('text-[#777777]');
-        });
-        btn.classList.remove('text-[#777777]');
-        btn.classList.add('text-[#ededed]', 'font-bold', 'border-b-2', 'border-accent', 'pb-0.5');
-
-        applyFilters();
-      });
-    });
+        noProject.hidden = sections.some((section) => !section.hidden);
+      })
+    );
   }
 
-  // Ré-initialisé à chaque navigation (ClientRouter) : astro:page-load se déclenche aussi au premier chargement
-  document.addEventListener('astro:page-load', initProjectCatalog);
+  document.addEventListener('astro:page-load', initFilters);
 </script>

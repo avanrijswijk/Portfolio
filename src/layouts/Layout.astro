@@ -1,6 +1,8 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import DitherTransition from '../components/DitherTransition.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -9,13 +11,13 @@ interface Props {
 }
 
 const {
-  title = 'Adrian van Rijswijk // Portfolio BUT Informatique',
-  description = 'Portfolio cinématique et éditorial d’Adrian van Rijswijk, étudiant en 3ème année de BUT Informatique (RACDV). Conception logicielle, architectures web et systèmes distribués.',
+  title = 'Adrian van Rijswijk, étudiant en informatique',
+  description = 'Portfolio d’Adrian van Rijswijk, étudiant en 3ᵉ année de BUT Informatique à Limoges, à la recherche d’un stage de fin d’études.',
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="fr" class="dark bg-[#0a0a0a] text-[#ededed]" transition:animate="none">
+<html lang="fr" transition:animate="none">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -37,19 +39,20 @@ const {
 
     <ClientRouter />
 
+    <!-- Sans JavaScript, les couvertures restent visibles en couleur (voir DitherCover.astro) -->
+    <noscript><style is:inline>.dither-cover img { opacity: 1 !important; }</style></noscript>
+
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
   </head>
-  <body class="min-h-screen bg-[#0a0a0a] text-[#ededed] antialiased font-mono transition-colors duration-100 overflow-x-hidden">
-    <!-- Bordure fine turquoise (#0BD8B6) encadrant l'ensemble du site -->
-    <div
-      class="fixed inset-1 pointer-events-none z-[100] border border-[#0BD8B6] select-none"
-      aria-hidden="true"
-    ></div>
+  <body class="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
+    <!-- Bordure fine turquoise encadrant l'ensemble du site -->
+    <div class="pointer-events-none fixed inset-1 z-[100] border border-[#0BD8B6]" aria-hidden="true"></div>
 
     <DitherTransition />
-
-    <div class="w-full min-h-screen bg-[#0a0a0a] text-[#ededed]">
+    <SiteHeader />
+    <main class="flex-1">
       <slot />
-    </div>
+    </main>
+    <SiteFooter />
   </body>
 </html>

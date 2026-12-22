@@ -1,0 +1,27 @@
+---
+// Carte d'un projet, utilisée sur l'accueil et dans la liste par compétence
+import DitherCover from './DitherCover.astro';
+import { splitTitle, type Project } from '../data/projects';
+
+interface Props {
+  project: Project;
+  detail: string; // Ligne sous le résumé : compétence ou apprentissages critiques
+  [attribute: `data-${string}`]: string;
+}
+
+const { project, detail, ...attributes } = Astro.props;
+const { context, name } = splitTitle(project);
+---
+
+<a
+  href={`${import.meta.env.BASE_URL}projets/${project.slug}`}
+  data-cover-trigger
+  class="group block [&[hidden]]:hidden"
+  {...attributes}
+>
+  <DitherCover src={project.cover} />
+  <p class="mt-4 text-muted">{context}, {project.year}</p>
+  <h3 class="mt-1 text-balance font-serif text-2xl leading-tight transition-colors group-hover:text-accent">{name}</h3>
+  <p class="mt-2 leading-relaxed text-muted">{project.shortDescription}</p>
+  <p class="mt-3">{detail}</p>
+</a>

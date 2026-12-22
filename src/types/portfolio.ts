@@ -25,8 +25,8 @@ export interface Project {
   deliverables: string;
   criticalLearnings: string[];
   tags: string[];
-  images: string[];
-  image?: string;
+  cover: string; // Visuel 16:9 affiché tramé sur l'accueil et le catalogue
+  images: string[]; // Captures montrées sur la fiche projet
   githubUrl?: string;
   demoUrl?: string;
   featured: boolean; // Flagship project on homepage
@@ -42,6 +42,6 @@ export interface ProfileData {
     studentEmail: string;
     github: string;
     linkedin: string;
-    cvUrl: string;
+    cvUrl: string; // Vide = le bouton CV n'est pas affiché
   };
 }

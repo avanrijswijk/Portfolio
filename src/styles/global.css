@@ -1,28 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  /* ========================================================
-     THEME NOIR / TERMINAL (PAR DÉFAUT)
-     Fond noir profond, typographie haute précision & Accent Turquoise #0BD8B6
-     ======================================================== */
   :root {
     --color-bg: #0a0a0a;
     --color-bg-subtle: #141414;
     --color-ink: #ededed;
-    --color-border: #262626;
-    --color-muted: #888888;
+    --color-border: #2c2c2c;
+    --color-muted: #a6a6a6;
     --color-accent: #0BD8B6;
   }
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
     background-color: #0a0a0a;
     color: #ededed;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -42,10 +39,10 @@
     color: #0a0a0a;
   }
 
-  /* Strict focus visible sans arrondi */
+  /* Focus clavier visible */
   :focus-visible {
     outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
+    outline-offset: 4px;
   }
 
   /* Scrollbar technique fine */
@@ -68,23 +65,28 @@
   }
 }
 
-@layer utilities {
-  /* Snap scrolling utilities */
-  .snap-y-mandatory {
-    scroll-snap-type: y mandatory;
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
   }
 
-  .snap-slide {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+  .btn {
+    @apply inline-flex items-center justify-center px-6 py-3.5 font-medium transition-colors;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-paper hover:bg-ink;
+  }
+  .btn-secondary {
+    @apply btn border border-border text-ink hover:border-ink;
   }
 
-  /* Hide scrollbar while keeping scroll functionality */
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
+  .link {
+    @apply text-ink underline decoration-accent decoration-1 underline-offset-4 transition-colors hover:text-accent;
   }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

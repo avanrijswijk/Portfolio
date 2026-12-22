@@ -1,5 +1,7 @@
 import type { Competence, Project } from '../types/portfolio';
 
+export type { Project };
+
 const BASE_PATH = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL.slice(0, -1)
   : import.meta.env.BASE_URL;
@@ -83,6 +85,7 @@ export const PROJECTS: Project[] = [
       'Production d’une documentation technique claire pour la pérennité de l’infrastructure',
     ],
     tags: ['Ansible', 'Terraform', 'Docker', 'Kubernetes', 'Linux', 'Cybersécurité'],
+    cover: `${BASE_PATH}/images/covers/plateforme-ctf-modulaire.svg`,
     images: [],
     githubUrl: 'https://github.com/avanrijswijk',
     featured: true, // PROJET PHARE N°1
@@ -116,13 +119,13 @@ export const PROJECTS: Project[] = [
       'Coordination technique et collaboration agile avec Git',
     ],
     tags: ['HTML5', 'JavaScript', 'PHP', 'SQL', 'Bulma', 'Chart.js'],
+    cover: `${BASE_PATH}/images/covers/questionnaire-en-ligne.webp`,
     images: [
       `${BASE_PATH}/images/projects/questionnaire-2.png`,
       `${BASE_PATH}/images/projects/questionnaire-3.png`,
       `${BASE_PATH}/images/projects/questionnaire-4.png`,
       `${BASE_PATH}/images/projects/questionnaire-1.png`,
     ],
-    image: `${BASE_PATH}/images/projects/questionnaire-2.png`,
     githubUrl: 'https://github.com/avanrijswijk',
     featured: true, // PROJET PHARE N°2
   },
@@ -155,12 +158,12 @@ export const PROJECTS: Project[] = [
       'Persistance locale hors-ligne et opérations d’E/S asynchrones avec Room',
     ],
     tags: ['Kotlin', 'Jetpack Compose', 'Room SQLite', 'Android SDK', 'Coroutines'],
+    cover: `${BASE_PATH}/images/covers/tonote-android.webp`,
     images: [
       `${BASE_PATH}/images/projects/tonote-1.png`,
       `${BASE_PATH}/images/projects/tonote-2.png`,
       `${BASE_PATH}/images/projects/tonote-3.png`,
     ],
-    image: `${BASE_PATH}/images/projects/tonote-1.png`,
     githubUrl: 'https://github.com/avanrijswijk',
     featured: true, // PROJET PHARE N°3
   },
@@ -191,6 +194,7 @@ export const PROJECTS: Project[] = [
       'Rigueur de typage et de factorisation de code en Python',
     ],
     tags: ['Python', 'Algorithmique', 'Théorie des Jeux', 'Complexité Big-O', 'CLI'],
+    cover: `${BASE_PATH}/images/covers/jeux-python-algorithmique.svg`,
     images: [],
     githubUrl: 'https://github.com/njacquet87/S1.02',
     featured: false,
@@ -222,8 +226,8 @@ export const PROJECTS: Project[] = [
       'Configuration et diagnostic de tables de routage statique sous Linux',
     ],
     tags: ['Kathara', 'Linux', 'Réseaux', 'CIDR / VLSM', 'Routage IP', 'Bash'],
+    cover: `${BASE_PATH}/images/covers/simulation-reseau-kathara.webp`,
     images: [`${BASE_PATH}/images/projects/kathara-1.png`],
-    image: `${BASE_PATH}/images/projects/kathara-1.png`,
     githubUrl: 'https://github.com/avanrijswijk',
     featured: false,
   },
@@ -254,8 +258,8 @@ export const PROJECTS: Project[] = [
       'Gestion étanche des sessions utilisateur et prévention des failles de session',
     ],
     tags: ['CAS', 'SSO', 'Sécurité Web', 'PHP', 'Gestion Sessions'],
+    cover: `${BASE_PATH}/images/covers/authentification-cas-securite.webp`,
     images: [`${BASE_PATH}/images/projects/cas-1.png`],
-    image: `${BASE_PATH}/images/projects/cas-1.png`,
     githubUrl: 'https://github.com/avanrijswijk',
     featured: false,
   },
@@ -286,6 +290,7 @@ export const PROJECTS: Project[] = [
       'Ergonomie de restitution des indicateurs clés (KPIs)',
     ],
     tags: ['SQL', 'Chart.js', 'WordCloud.js', 'JavaScript', 'Visualisation'],
+    cover: `${BASE_PATH}/images/covers/analyse-graphique-donnees.svg`,
     images: [],
     githubUrl: 'https://github.com/avanrijswijk',
     featured: false,
@@ -317,6 +322,7 @@ export const PROJECTS: Project[] = [
       'AC14.03 | Concevoir une base de données relationnelle normalisée à partir d’un cahier des charges',
     ],
     tags: ['SQL', 'SQL Server', 'Modélisation BDD', '3NF', 'ETL'],
+    cover: `${BASE_PATH}/images/covers/traitement-donnees-sql.svg`,
     images: [],
     githubUrl: 'https://github.com/njacquet87/S1.04',
     featured: false,
@@ -349,6 +355,7 @@ export const PROJECTS: Project[] = [
       'AC25.02 | Formaliser les exigences avec rigueur et clarté contractuelle',
     ],
     tags: ['Gestion de Projet', 'Gantt', 'SWOT', 'CQQCOQP', 'Matrice RACI', 'Budget'],
+    cover: `${BASE_PATH}/images/covers/recueil-analyse-besoins.svg`,
     images: [],
     githubUrl: 'https://github.com/njacquet87/S2.05',
     featured: false,
@@ -358,4 +365,32 @@ export const PROJECTS: Project[] = [
 // Utilitaires d'accès aux données
 export function getFeaturedProjects(): Project[] {
   return PROJECTS.filter((p) => p.featured);
+}
+
+// « SAE 2.03 — Conception d'un réseau » → contexte « SAE 2.03 » et nom « Conception d'un réseau »
+export function splitTitle(project: Project): { context: string; name: string } {
+  const [context, ...rest] = project.title.split(' — ');
+  return rest.length > 0 ? { context, name: rest.join(' — ') } : { context: '', name: context };
+}
+
+export function getButYear(project: Project): 'BUT 1' | 'BUT 2' | 'BUT 3' {
+  if (project.title.includes('1.') || project.year === '2023') return 'BUT 1';
+  if (project.title.includes('2.') || project.title.includes('A2') || project.title.includes('R4.') || project.year === '2024') return 'BUT 2';
+  return 'BUT 3';
+}
+
+// Apprentissages critiques d'un projet pour une compétence.
+// Le code officiel « AC26.01 » se lit : BUT 2, compétence 6, apprentissage 01.
+export function getLearningCodes(project: Project, competence: Competence): string[] {
+  return project.criticalLearnings
+    .map((text) => text.split(' | ')[0])
+    .filter((code) => new RegExp(`^AC\\d${competence.number}\\.`).test(code));
+}
+
+// Projets d'une compétence : ceux dont c'est la compétence principale,
+// puis ceux qui en valident au moins un apprentissage critique
+export function getProjectsForCompetence(competence: Competence): Project[] {
+  const main = PROJECTS.filter((p) => p.competenceId === competence.id);
+  const others = PROJECTS.filter((p) => !main.includes(p) && getLearningCodes(p, competence).length > 0);
+  return [...main, ...others];
 }

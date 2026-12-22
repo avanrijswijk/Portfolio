@@ -1,0 +1,13 @@
+---
+// Pied de page commun à toutes les pages
+import { PROFILE } from '../data/profile';
+---
+
+<footer class="page mt-24 flex flex-col gap-3 border-t border-border py-8 text-muted sm:flex-row sm:justify-between">
+  <p>© 2026 {PROFILE.fullName}</p>
+  <p class="flex gap-6">
+    <a href={PROFILE.contacts.github} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-accent">GitHub</a>
+    <a href={PROFILE.contacts.linkedin} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-accent">LinkedIn</a>
+    <a href={`mailto:${PROFILE.contacts.email}`} class="transition-colors hover:text-accent">E-mail</a>
+  </p>
+</footer>
