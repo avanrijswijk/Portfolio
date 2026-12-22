@@ -1,6 +1,7 @@
 ---
 // Tous les projets, présentés par compétence du BUT Informatique
 import Layout from '../../layouts/Layout.astro';
+import CompetenceSymbol from '../../components/CompetenceSymbol.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import { COMPETENCES, getButYear, getLearningCodes, getProjectsForCompetence, PROJECTS } from '../../data/projects';
 
@@ -47,6 +48,7 @@ const filterClass =
         >
           <div class="lg:col-span-4">
             <div class="lg:sticky lg:top-28">
+              <CompetenceSymbol id={competence.id} block={3} class="-ml-4 mb-4 h-44 w-44 lg:-mt-6 lg:h-60 lg:w-60" />
               <h2>
                 <span class="block font-serif text-4xl tracking-tight sm:text-5xl">{competence.number}. {competence.name}</span>
                 <span class="mt-3 block text-lg">{competence.title.split(' : ')[1]}</span>

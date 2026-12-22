@@ -1,6 +1,7 @@
-// Éléments communs à la forme de l'accueil et aux couvertures de projet
+// Éléments communs aux images et aux volumes tramés du site
 
 export const INK = 0xffededed; // #ededed (ABGR)
+export const ACCENT = 0xffb6d80b; // #0bd8b6 (ABGR)
 
 const BAYER8 = [
   0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,

@@ -1,0 +1,94 @@
+---
+// Symbole tramé d'une compétence du BUT : un petit volume qui s'assemble quand il
+// arrive à l'écran, puis tourne doucement. Le survol rejoue l'assemblage.
+// Les volumes sont décrits dans src/scripts/symbols.ts.
+// Mouvement réduit : le symbole est affiché assemblé et immobile.
+import type { CompetenceId } from '../types/portfolio';
+
+interface Props {
+  id: CompetenceId;
+  block: number; // taille d'un point de trame, en pixels CSS
+  class?: string; // dimensions du symbole (carré)
+}
+
+const { id, block, class: className } = Astro.props;
+---
+
+<div class:list={['competence-symbol', className]} data-symbol={id} data-block={block} aria-hidden="true">
+  <canvas class="block" style="image-rendering: pixelated;"></canvas>
+</div>
+
+<script>
+  import type { CompetenceId } from '../types/portfolio';
+  import { renderSymbol } from '../scripts/symbols';
+
+  const ASSEMBLY_MS = 1600;
+  const FRAME_MS = 1000 / 30;
+
+  function setupSymbol(root: HTMLElement) {
+    const canvas = root.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const id = root.dataset.symbol as CompetenceId;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let size = 0;
+    let assembly = still ? 1 : 0;
+    let time = 0;
+    let last = 0;
+    let running = false;
+    let visible = false;
+
+    function draw() {
+      if (!size) return;
+      const frame = ctx!.createImageData(size, size);
+      renderSymbol(new Uint32Array(frame.data.buffer), size, id, assembly, time);
+      ctx!.putImageData(frame, 0, 0);
+    }
+
+    function loop(now: number) {
+      running = visible && canvas.isConnected;
+      if (!running) return;
+      requestAnimationFrame(loop);
+      const delta = now - last;
+      if (delta < FRAME_MS - 2) return;
+      last = now;
+      const elapsed = Math.min(100, delta);
+      time += elapsed / 1000;
+      assembly = Math.min(1, assembly + elapsed / ASSEMBLY_MS);
+      draw();
+    }
+
+    new ResizeObserver(() => {
+      const width = root.clientWidth;
+      if (!width) return;
+      // Un nombre entier de pixels physiques par point, sinon la trame paraît irrégulière
+      const dot = Math.max(1, Math.round(Number(root.dataset.block) * devicePixelRatio)) / devicePixelRatio;
+      size = Math.floor(width / dot);
+      canvas.width = canvas.height = size;
+      canvas.style.width = canvas.style.height = `${size * dot}px`;
+      draw();
+    }).observe(root);
+
+    if (still) return;
+    // Seuls les symboles visibles sont calculés
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible && !running) {
+          running = true;
+          last = performance.now();
+          requestAnimationFrame(loop);
+        }
+      },
+      { threshold: 0.25 }
+    ).observe(root);
+    root.addEventListener('mouseenter', () => {
+      if (assembly === 1) assembly = 0;
+    });
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('.competence-symbol').forEach(setupSymbol);
+  });
+</script>

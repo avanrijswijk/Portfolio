@@ -18,12 +18,11 @@
 
 <script>
   import type { DitheredDetail } from '../scripts/dither';
-  import { bayer8, INK } from '../scripts/dither';
+  import { ACCENT, bayer8, INK } from '../scripts/dither';
 
   const DOT = 2; // même taille de point que les couvertures, en pixels CSS
   const BLOCK = 2; // la forme est dessinée en blocs de 2 x 2 points
   const MIN_POINTS = 14000;
-  const ACCENT = 0xffb6d80b; // #0bd8b6 (ABGR)
   const MOUSE_RADIUS = 110;
   const MOUSE_PUSH = 46;
   const MORPH_MS = 1100; // durée du passage de la forme aux couvertures

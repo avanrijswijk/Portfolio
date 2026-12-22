@@ -1,6 +1,7 @@
 ---
 // Fiche d'un projet
 import Layout from '../../layouts/Layout.astro';
+import CompetenceSymbol from '../../components/CompetenceSymbol.astro';
 import DitherCover from '../../components/DitherCover.astro';
 import { PROFILE } from '../../data/profile';
 import { getButYear, PROJECTS, splitTitle, type Project } from '../../data/projects';
@@ -114,6 +115,7 @@ const githubLabel = project.githubUrl === PROFILE.contacts.github ? 'Mon profil 
       <aside class="lg:order-1 lg:col-span-4">
         <dl class="space-y-6 lg:sticky lg:top-28 lg:max-w-xs">
           <div>
+            <CompetenceSymbol id={project.competenceId} block={2} class="-ml-3 mb-3 h-32 w-32" />
             <dt class="text-muted">Compétence</dt>
             <dd class="mt-1">
               <a href={`${base}projets#${project.competenceId}`} class="link">{project.competenceTitle}</a>
