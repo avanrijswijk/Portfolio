@@ -1,6 +1,7 @@
 ---
 // Accueil : présentation, trois projets choisis, profil et contact
 import Layout from '../layouts/Layout.astro';
+import DitherSymbol from '../components/DitherSymbol.astro';
 import DitherVisual from '../components/DitherVisual.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { PROFILE } from '../data/profile';
@@ -8,6 +9,13 @@ import { COMPETENCES, getFeaturedProjects, PROJECTS } from '../data/projects';
 
 const base = import.meta.env.BASE_URL;
 const { contacts } = PROFILE;
+
+const interests = [
+  { id: 'musique', label: 'Musique' },
+  { id: 'cinema', label: 'Cinéma' },
+  { id: 'cuisine', label: 'Cuisine' },
+  { id: 'echecs', label: 'Échecs' },
+] as const;
 ---
 
 <Layout>
@@ -55,6 +63,14 @@ const { contacts } = PROFILE;
       <p class="text-ink">{PROFILE.academicPath[0]}</p>
       <p>{PROFILE.academicPath[1]}</p>
       <p>{PROFILE.hobbies}</p>
+      <ul class="grid grid-cols-2 gap-x-6 gap-y-8 pt-4 text-center text-base sm:grid-cols-4">
+        {interests.map(({ id, label }) => (
+          <li>
+            <DitherSymbol id={id} block={2} class="mx-auto h-36 w-36" />
+            <span class="mt-2 block">{label}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
